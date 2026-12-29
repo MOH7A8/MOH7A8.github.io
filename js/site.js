@@ -1,6 +1,6 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const preview = !!document.body.dataset.preview, still = document.body.dataset.still, rtl = document.documentElement.dir === 'rtl';
+  const preview = !!document.body.dataset.preview, still = document.body.dataset.still, relay = document.body.dataset.relay, rtl = document.documentElement.dir === 'rtl';
 
   /* ---------- قياس الزيارات: من غير كوكيز ---------- */
   const send = (kind, label = '', val = 0) => {
@@ -20,32 +20,32 @@
     addEventListener('click', (e) => { const a = e.target.closest?.('[data-track]'); if (a) send('click', a.dataset.track + (a.dataset.label ? ' | ' + a.dataset.label : '')); });
   }
 
-  /* ---------- الرمز: 7 ↔ ح ---------- */
-  function initFlip() {
-    const b = $('[data-flip]'); b?.addEventListener('click', () => b.classList.toggle('flipped'));
+  /* ---------- أول الصفحة: كل تخصص بيبدّل الشغل اللي حوالين موحا ---------- */
+  function initHero() {
+    const box = $('[data-hero]'); if (!box || !$('[data-hold]', box)) return;
+    const sets = $$('[data-set]', box), tabs = $$('[data-spec]', box), hold = $('[data-hold]', box); let k = 0, timer, near = true, held = false;
+    const show = (i) => { k = i % sets.length; sets.forEach((s, n) => { s.hidden = n !== k; }); tabs.forEach((t, n) => t.setAttribute('aria-pressed', n === k)); };
+    const plan = () => { clearInterval(timer); hold.setAttribute('aria-pressed', held); if (near && !held && !calm) timer = setInterval(() => { if (!document.hidden && !$('.pics:hover, .pics :focus-visible', box)) show(k + 1); }, 4500); };
+    // أول ما الزائر يختار بنفسه، التبديل التلقائي بيقف
+    tabs.forEach((t, i) => t.addEventListener('click', () => { show(i); held = true; plan(); send('click', 'spec | ' + $('strong', t).textContent); }));
+    if (calm) return;
+    hold.hidden = false; hold.addEventListener('click', () => { held = !held; plan(); });
+    new IntersectionObserver((list) => { near = list[0].isIntersecting; plan(); }, { threshold: .15 }).observe(box);
   }
 
-  /* ---------- أول الصفحة: موحا بيقول صورة، واللي قبلها تقع على الكومة ---------- */
-  function initHero() {
-    const box = $('[data-hero]'); if (!box) return;
-    const sit = $('[data-say]', box), face = $('.moh7a', box), cards = $$('.pics li', box), hold = $('[data-hold]', box); let k = 0, timer, near = true, held = false;
-    const at = (li) => ({ x: li.offsetLeft + li.offsetWidth / 2, y: li.offsetTop + li.offsetHeight / 2, w: li.offsetWidth });
-    const next = () => {
-      const old = cards[k]; k = (k + 1) % cards.length; const now = cards[k], a = [old, now].map(at), s = now.dataset.s;
-      now.dataset.s = 0; old.dataset.s = s; face.dataset.mood = 'shock'; setTimeout(() => { face.dataset.mood = 'laugh'; }, 750);
-      if (calm) return;
-      sit.classList.remove('talk'); sit.getBoundingClientRect(); sit.classList.add('talk');
-      // القديمة تقع وتنط نطة صغيرة، والجديدة تطلع من بقه
-      const b = at(old), fall = { translate: `${a[0].x - b.x}px ${a[0].y - b.y}px`, scale: a[0].w / b.w };
-      old.animate([{ ...fall, easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: '0 0', scale: 1, offset: .62, easing: 'ease-out' }, { translate: '0 -22px', offset: .8, easing: 'ease-in' }, { translate: '0 0', scale: 1 }], { duration: 720 });
-      const m = face.getBoundingClientRect(), n = now.getBoundingClientRect();
-      now.animate([{ translate: `${m.left + m.width / 2 - n.left - n.width / 2}px ${m.top + m.height / 2 - n.top - n.height / 2}px`, scale: .04, rotate: '-14deg' }, { translate: '0 0', scale: 1, rotate: '0deg' }], { duration: 560, delay: 160, fill: 'backwards', easing: 'cubic-bezier(.3,1.35,.5,1)' });
+  /* ---------- المشوار: النقطة الصفرا بتنزل مع السكرول، والسكرول نفسه حر ---------- */
+  function initTrip() {
+    const list = $('.trip'); if (!list || calm) return;
+    const stops = $$('li', list), dot = document.createElement('i'); let q = 0, on = -1;
+    dot.className = 'dot'; dot.setAttribute('aria-hidden', 'true'); dot.innerHTML = '<b></b><b></b>'; list.append(dot); list.classList.add('live');
+    const draw = () => {
+      q = 0; const r = list.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return;
+      const last = stops.at(-1).offsetTop, y = Math.max(0, Math.min(last, innerHeight * .5 - r.top)); list.style.setProperty('--y', y + 'px');
+      let now = 0; stops.forEach((s, i) => { const hit = s.offsetTop <= y + 4; if (hit) now = i; s.classList.toggle('past', hit); });
+      if (now !== on) { on = now; stops.forEach((s, i) => s.classList.toggle('here', i === now)); dot.classList.remove('hop'); dot.getBoundingClientRect(); dot.classList.add('hop'); }
     };
-    const plan = () => { clearInterval(timer); box.classList.toggle('off', !near); box.classList.toggle('held', held); if (near && !held && !calm && cards.length > 1) timer = setInterval(() => { if (!document.hidden && !$('.pics:hover, .pics :focus-visible', box)) next(); }, 3400); };
-    sit.addEventListener('click', () => { if (cards.length > 1) next(); plan(); });
-    if (calm) return;
-    hold.hidden = false; hold.addEventListener('click', () => { held = !held; hold.setAttribute('aria-pressed', held); plan(); });
-    new IntersectionObserver((list) => { near = list[0].isIntersecting; plan(); }, { threshold: .15 }).observe(box);
+    const ask = () => { q ||= requestAnimationFrame(draw); };
+    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); draw();
   }
 
   /* ---------- عيون 7 و ح بتبص على الماوس ---------- */
@@ -218,6 +218,15 @@
       if (preview) { st.textContent = f.dataset.demo; return; }
       if (still) { // نسخة GitHub: مفيش سيرفر يستقبل، فالرسالة بتروح على واتساب
         if (d.website) return;
+        if (relay) {
+          b.disabled = true;
+          try {
+            const r = await fetch(relay, { method: 'POST', body: JSON.stringify(d), signal: AbortSignal.timeout(15000) }); // نص عادي عشان مايحتاجش preflight
+            if (!(await r.json()).ok) throw new Error('relay');
+            st.textContent = f.dataset.ok; f.reset();
+          } catch { const a = document.createElement('a'); a.href = `https://wa.me/${still}?text=${encodeURIComponent([d.body, '', d.service, d.name, d.reach].join('\n'))}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.dataset.wa; st.replaceChildren(f.dataset.err + ' ', a); }
+          b.disabled = false; return;
+        }
         const to = `https://wa.me/${still}?text=${encodeURIComponent([d.body, '', d.service, d.name, d.reach].join('\n'))}`, w = window.open(to, '_blank');
         if (w) { w.opener = null; st.textContent = f.dataset.ok; } else location.href = to;
         return;
@@ -233,5 +242,5 @@
   }
 
   $$('[data-year]').forEach((n) => { n.textContent = new Date().getFullYear(); });
-  trackVisit(); initFlip(); initHero(); initLook(); initFiles(); initShow(); initDeck(); initStick(); initScene(); initCrew(); initReveal(); initViewer(); initForm();
+  trackVisit(); initHero(); initTrip(); initLook(); initFiles(); initShow(); initDeck(); initStick(); initScene(); initCrew(); initReveal(); initViewer(); initForm();
 })();
